@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hydrogen Atom Wave Function Simulator | محمد السعيد الحفناوي</title>
+
+  <!-- MathJax Configuration & Script -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+
+  <!-- Three.js r128 & OrbitControls (CDN with full standalone fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- Plotly.js -->
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Kufi+Arabic:wght@400;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --bg-primary:   #04071a;
+      --bg-secondary: #060c24;
+      --bg-card:      #0a1535;
+      --bg-card2:     #0d1b40;
+      --accent-cyan:  #00e5ff;
+      --accent-violet:#a855f7;
+      --accent-indigo:#6366f1;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-pink:  #ec4899;
+      --text-primary: #e2e8f0;
+      --text-secondary:#94a3b8;
+      --text-muted:   #64748b;
+      --border:       rgba(0,229,255,0.18);
+      --border2:      rgba(168,85,247,0.22);
+      --glow-cyan:    0 0 28px rgba(0,229,255,0.3);
+      --glow-violet:  0 0 28px rgba(168,85,247,0.3);
+      --radius:       14px;
+      --radius-sm:    8px;
+      --shadow:       0 8px 32px rgba(0,0,0,0.55);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth;font-size:16px}
+    body{
+      font-family:'Inter',sans-serif;
+      background:var(--bg-primary);
+      color:var(--text-primary);
+      line-height:1.7;
+      overflow-x:hidden;
+    }
+    ::selection{background:rgba(0,229,255,0.25);color:#fff}
+    img,canvas{max-width:100%}
+    a{color:var(--accent-cyan);text-decoration:none}
+    button{cursor:pointer;font-family:inherit}
+
+    /* ============================================================
+       SCROLLBAR
+    ============================================================ */
+    ::-webkit-scrollbar{width:7px;height:7px}
+    ::-webkit-scrollbar-track{background:var(--bg-secondary)}
+    ::-webkit-scrollbar-thumb{background:var(--accent-indigo);border-radius:4px}
+
+    /* ============================================================
+       BACKGROUND GRID
+    ============================================================ */
+    body::before{
+      content:'';
+      position:fixed;top:0;left:0;right:0;bottom:0;
+      background:
+        linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+      background-size:45px 45px;
+      pointer-events:none;
+      z-index:0;
+    }
+    body::after{
+      content:'';
+      position:fixed;top:0;left:0;right:0;bottom:0;
+      background:radial-gradient(ellipse 70% 45% at 50% -10%, rgba(99,102,241,0.18) 0%, transparent 65%);
+      pointer-events:none;
+      z-index:0;
+    }
+
+    /* ============================================================
+       NAVBAR
+    ============================================================ */
+    .navbar{
+      position:fixed;top:0;left:0;right:0;
+      z-index:1000;
+      background:rgba(4,7,26,0.94);
+      backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);
+      padding:0 2rem;
+      height:68px;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .navbar-brand{
+      display:flex;align-items:center;gap:12px;
+    }
+    .navbar-logo{
+      width:38px;height:38px;
+      background:linear-gradient(135deg,var(--accent-cyan),var(--accent-violet));
+      border-radius:10px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1.15rem;font-weight:700;color:#fff;
+      box-shadow:var(--glow-cyan);
+    }
+    .navbar-title{
+      font-size:.92rem;font-weight:600;
+      background:linear-gradient(90deg,var(--accent-cyan),var(--accent-violet));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .navbar-title small{display:block;font-size:.7rem;font-weight:400;color:var(--text-muted);-webkit-text-fill-color:var(--text-muted)}
+    .nav-links{
+      display:flex;gap:.35rem;list-style:none;
+    }
+    .nav-links a{
+      padding:.45rem .85rem;
+      border-radius:var(--radius-sm);
+      font-size:.82rem;font-weight:500;
+      color:var(--text-secondary);
+      transition:all .2s;
+      white-space:nowrap;
+    }
+    .nav-links a:hover,.nav-links a.active{
+      background:rgba(0,229,255,0.12);
+      color:var(--accent-cyan);
+    }
+
+    /* ============================================================
+       HERO
+    ============================================================ */
+    .hero{
+      min-height:90vh;
+      display:flex;align-items:center;justify-content:center;
+      text-align:center;
+      position:relative;z-index:1;
+      padding:110px 2rem 3rem;
+      overflow:hidden;
+    }
+    .hero-orb{
+      position:absolute;
+      border-radius:50%;
+      filter:blur(80px);
+      pointer-events:none;
+      animation:orb-pulse 6s ease-in-out infinite;
+    }
+    .hero-orb.c1{width:600px;height:600px;background:rgba(0,229,255,0.07);top:-150px;left:-200px;animation-delay:0s}
+    .hero-orb.c2{width:500px;height:500px;background:rgba(168,85,247,0.08);bottom:-100px;right:-150px;animation-delay:3s}
+    @keyframes orb-pulse{
+      0%,100%{transform:scale(1);opacity:1}
+      50%{transform:scale(1.1);opacity:.7}
+    }
+    .hero-content{position:relative;z-index:2;max-width:880px}
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:8px;
+      background:rgba(0,229,255,0.08);
+      border:1px solid rgba(0,229,255,0.25);
+      border-radius:100px;
+      padding:.35rem 1rem;
+      font-size:.75rem;font-weight:600;color:var(--accent-cyan);
+      margin-bottom:1.5rem;
+      letter-spacing:.05em;text-transform:uppercase;
+    }
+    .hero-badge span{
+      width:7px;height:7px;border-radius:50%;
+      background:var(--accent-cyan);
+      box-shadow:0 0 8px var(--accent-cyan);
+      animation:blink 1.5s infinite;
+    }
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .hero h1{
+      font-size:clamp(2.1rem,5vw,3.6rem);
+      font-weight:800;line-height:1.15;
+      margin-bottom:1.2rem;
+    }
+    .hero h1 .grad{
+      background:linear-gradient(90deg,var(--accent-cyan),var(--accent-violet));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .hero-sub{
+      font-size:1.05rem;color:var(--text-secondary);
+      max-width:640px;margin:0 auto 2.2rem;
+    }
+    .hero-meta{
+      display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;margin-bottom:2.2rem;
+    }
+    .meta-chip{
+      display:flex;align-items:center;gap:10px;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:.55rem 1.1rem;
+      font-size:.82rem;
+      text-align:left;
+    }
+    .meta-chip .icon{color:var(--accent-cyan);font-size:1.15rem}
+    .hero-cta{
+      display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;
+    }
+    .btn{
+      display:inline-flex;align-items:center;gap:.5rem;
+      padding:.75rem 1.75rem;
+      border-radius:var(--radius-sm);
+      font-size:.88rem;font-weight:600;
+      border:none;transition:all .25s;
+      position:relative;overflow:hidden;
+    }
+    .btn-primary{
+      background:linear-gradient(135deg,var(--accent-cyan),var(--accent-indigo));
+      color:#fff;
+      box-shadow:0 4px 20px rgba(0,229,255,0.35);
+    }
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,229,255,0.5)}
+    .btn-secondary{
+      background:transparent;
+      border:1px solid var(--border2);
+      color:var(--accent-violet);
+    }
+    .btn-secondary:hover{background:rgba(168,85,247,0.12);transform:translateY(-2px)}
+
+    /* ============================================================
+       SECTION WRAPPER & VISIBILITY GUARANTEE
+    ============================================================ */
+    .section{
+      position:relative;z-index:1;
+      padding:4.5rem 2rem;
+      max-width:1300px;margin:0 auto;
+      display:block !important;
+      visibility:visible !important;
+      opacity:1 !important;
+    }
+    .section-header{
+      text-align:center;margin-bottom:2.5rem;
+    }
+    .section-label{
+      display:inline-block;
+      font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+      color:var(--accent-cyan);margin-bottom:.75rem;
+    }
+    .section-title{
+      font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:700;margin-bottom:.75rem;
+    }
+    .section-desc{
+      color:var(--text-secondary);max-width:650px;margin:0 auto;
+    }
+
+    /* ALL CONTENT ALWAYS VISIBLE */
+    .fade-in {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    /* ============================================================
+       CARDS & PANELS
+    ============================================================ */
+    .card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:1.75rem;
+      transition:border-color .25s,transform .25s,box-shadow .25s;
+    }
+    .card:hover{
+      border-color:rgba(0,229,255,0.4);
+      transform:translateY(-3px);
+      box-shadow:var(--shadow),var(--glow-cyan);
+    }
+    .card-title{
+      font-size:1.05rem;font-weight:600;margin-bottom:.5rem;
+      color:var(--accent-cyan);
+    }
+    .card-text{color:var(--text-secondary);font-size:.9rem}
+
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.5rem}
+
+    .divider{
+      height:1px;
+      background:linear-gradient(90deg,transparent,var(--border),transparent);
+      margin:0;
+    }
+
+    /* ============================================================
+       SIMULATOR PANELS
+    ============================================================ */
+    .sim-panel{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+    .sim-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:1rem 1.5rem;
+      background:var(--bg-card2);
+      border-bottom:1px solid var(--border);
+      flex-wrap:wrap;gap:.75rem;
+    }
+    .sim-title{
+      font-size:.95rem;font-weight:600;
+      display:flex;align-items:center;gap:8px;
+    }
+    .sim-dot{
+      width:8px;height:8px;border-radius:50%;
+      background:var(--accent-cyan);
+      box-shadow:0 0 8px var(--accent-cyan);
+      animation:blink 2s infinite;
+    }
+    .sim-controls{
+      display:flex;flex-wrap:wrap;gap:.85rem;
+      padding:1rem 1.5rem;
+      background:rgba(0,0,0,0.25);
+      border-bottom:1px solid var(--border);
+      align-items:center;
+    }
+    .control-group{
+      display:flex;flex-direction:column;gap:.25rem;
+    }
+    .control-group label{
+      font-size:.7rem;font-weight:600;
+      color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;
+    }
+    .control-group select,
+    .control-group input[type=range],
+    .control-group input[type=number]{
+      background:var(--bg-secondary);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      color:var(--text-primary);
+      padding:.42rem .75rem;
+      font-size:.82rem;
+      outline:none;
+      transition:border-color .2s;
+    }
+    .control-group select:focus,
+    .control-group input:focus{border-color:var(--accent-cyan)}
+    .control-group input[type=range]{padding:0;width:140px;accent-color:var(--accent-cyan)}
+    .sim-body{padding:1.5rem}
+
+    /* Container for 2D Plots with reliable Canvas */
+    #plot2d{
+      width:100%;height:460px;
+      position:relative;
+      background:#060c24;
+      border-radius:var(--radius-sm);
+      overflow:hidden;
+    }
+    #three-canvas-container{
+      width:100%;height:460px;
+      position:relative;
+      background:#060c24;
+      border-radius:var(--radius-sm);
+      overflow:hidden;
+    }
+    #three-canvas-container canvas, #plot2d canvas{
+      width:100%!important;height:100%!important;
+      display:block;
+    }
+    .orbital-info{
+      display:flex;flex-wrap:wrap;gap:.85rem;
+      margin-top:1.25rem;
+    }
+    .orbital-chip{
+      background:var(--bg-secondary);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:.45rem .95rem;
+      font-size:.8rem;
+      display:flex;align-items:center;gap:.5rem;
+    }
+    .orbital-chip .label{color:var(--text-muted)}
+    .orbital-chip .val{color:var(--accent-cyan);font-weight:600;font-family:'JetBrains Mono',monospace}
+
+    .mode-tabs{
+      display:flex;gap:.5rem;flex-wrap:wrap;
+    }
+    .mode-tab{
+      padding:.4rem 1rem;
+      border-radius:var(--radius-sm);
+      font-size:.8rem;font-weight:600;
+      border:1px solid var(--border);
+      background:transparent;color:var(--text-secondary);
+      transition:all .2s;
+    }
+    .mode-tab.active,
+    .mode-tab:hover{
+      background:var(--accent-cyan);
+      color:#000;border-color:var(--accent-cyan);
+    }
+
+    /* ============================================================
+       EQUATIONS CARDS
+    ============================================================ */
+    .eq-card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-left:4px solid var(--accent-cyan);
+      border-radius:var(--radius);
+      padding:1.5rem 2rem;
+      margin-bottom:1.25rem;
+    }
+    .eq-card.violet{border-left-color:var(--accent-violet)}
+    .eq-card.indigo{border-left-color:var(--accent-indigo)}
+    .eq-card.green{border-left-color:var(--accent-green)}
+    .eq-card.amber{border-left-color:var(--accent-amber)}
+    .eq-card h3{
+      font-size:.98rem;font-weight:600;
+      color:var(--accent-cyan);margin-bottom:.6rem;
+    }
+    .eq-card.violet h3{color:var(--accent-violet)}
+    .eq-card.indigo h3{color:var(--accent-indigo)}
+    .eq-card.green h3{color:var(--accent-green)}
+    .eq-card.amber h3{color:var(--accent-amber)}
+    .eq-math{
+      background:rgba(0,0,0,0.38);
+      border-radius:var(--radius-sm);
+      padding:1.1rem 1.5rem;
+      margin:.75rem 0;
+      text-align:center;
+      overflow-x:auto;
+      font-size:1.1rem;
+      color:#f8fafc;
+      font-family:'JetBrains Mono',monospace;
+    }
+    .eq-explain{font-size:.88rem;color:var(--text-secondary);line-height:1.75}
+
+    /* ============================================================
+       EDUCATION SECTION
+    ============================================================ */
+    .edu-card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:1.75rem;
+    }
+    .edu-card-icon{
+      width:48px;height:48px;
+      border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1.4rem;
+      margin-bottom:1rem;
+    }
+    .edu-card h3{font-size:1.05rem;font-weight:600;margin-bottom:.6rem}
+    .edu-card p{font-size:.88rem;color:var(--text-secondary);line-height:1.75}
+    .edu-card ul{
+      list-style:none;margin-top:.85rem;
+      display:flex;flex-direction:column;gap:.45rem;
+    }
+    .edu-card ul li{
+      font-size:.85rem;color:var(--text-secondary);
+      display:flex;align-items:flex-start;gap:.5rem;
+    }
+    .edu-card ul li::before{
+      content:'▸';color:var(--accent-cyan);flex-shrink:0;margin-top:1px;
+    }
+
+    .qn-table{
+      width:100%;border-collapse:collapse;
+      font-size:.88rem;
+    }
+    .qn-table th{
+      background:var(--bg-card2);
+      padding:.75rem 1rem;
+      text-align:left;font-weight:600;
+      color:var(--accent-cyan);font-size:.8rem;
+      text-transform:uppercase;letter-spacing:.06em;
+      border-bottom:1px solid var(--border);
+    }
+    .qn-table td{
+      padding:.75rem 1rem;
+      border-bottom:1px solid rgba(255,255,255,0.05);
+      color:var(--text-secondary);
+    }
+    .qn-table tr:hover td{background:rgba(0,229,255,0.03)}
+    .mono{font-family:'JetBrains Mono',monospace;color:var(--accent-indigo)}
+
+    /* ============================================================
+       REPORT SECTION
+    ============================================================ */
+    .report-toc{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:1.5rem;
+      margin-bottom:2rem;
+    }
+    .report-toc h3{
+      font-size:.9rem;font-weight:600;color:var(--accent-cyan);margin-bottom:1rem;
+    }
+    .report-toc ol{
+      list-style:none;counter-reset:toc;
+      display:flex;flex-direction:column;gap:.5rem;
+    }
+    .report-toc ol li{
+      counter-increment:toc;
+      display:flex;align-items:center;gap:.75rem;
+      font-size:.88rem;color:var(--text-secondary);
+    }
+    .report-toc ol li::before{
+      content:counter(toc,decimal-leading-zero);
+      font-size:.75rem;font-weight:700;
+      color:var(--accent-indigo);
+      font-family:'JetBrains Mono',monospace;
+      min-width:2em;
+    }
+    .report-toc ol li a{color:var(--text-secondary);transition:color .2s}
+    .report-toc ol li a:hover{color:var(--accent-cyan)}
+    .report-section{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:2.2rem;
+      margin-bottom:1.5rem;
+    }
+    .report-section h2{
+      font-size:1.2rem;font-weight:700;
+      color:var(--accent-violet);
+      margin-bottom:1.25rem;
+      display:flex;align-items:center;gap:.75rem;
+    }
+    .report-section h2 .rnum{
+      display:inline-flex;align-items:center;justify-content:center;
+      width:28px;height:28px;
+      border-radius:8px;
+      background:rgba(168,85,247,0.15);
+      border:1px solid rgba(168,85,247,0.3);
+      font-size:.75rem;font-weight:700;color:var(--accent-violet);
+    }
+    .report-section p{
+      color:var(--text-secondary);font-size:.9rem;margin-bottom:1rem;line-height:1.8;
+    }
+    .report-section p:last-child{margin-bottom:0}
+    .report-section h4{
+      font-size:.92rem;font-weight:600;color:var(--accent-cyan);
+      margin:1rem 0 .4rem;
+    }
+    .report-figure{
+      background:rgba(0,0,0,0.3);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:1.25rem;
+      text-align:center;
+      margin:1rem 0;
+    }
+    .report-figure .fig-caption{
+      font-size:.8rem;color:var(--text-muted);margin-top:.5rem;
+    }
+    .report-figure .fig-caption span{color:var(--accent-cyan)}
+    .highlight-box{
+      background:rgba(0,229,255,0.05);
+      border:1px solid rgba(0,229,255,0.2);
+      border-radius:var(--radius-sm);
+      padding:1rem 1.25rem;
+      margin:1rem 0;
+      font-size:.88rem;
+      color:var(--text-secondary);
+      line-height:1.75;
+    }
+    .highlight-box.violet{
+      background:rgba(168,85,247,0.05);
+      border-color:rgba(168,85,247,0.2);
+    }
+
+    /* ============================================================
+       STATS BAR
+    ============================================================ */
+    .stats-bar{
+      display:flex;flex-wrap:wrap;justify-content:center;gap:2rem;
+      padding:2rem;
+      background:var(--bg-card);
+      border-radius:var(--radius);
+      border:1px solid var(--border);
+      margin-bottom:4rem;
+    }
+    .stat-item{text-align:center}
+    .stat-num{
+      font-size:2rem;font-weight:800;
+      background:linear-gradient(135deg,var(--accent-cyan),var(--accent-violet));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .stat-label{font-size:.8rem;color:var(--text-muted);margin-top:.2rem}
+
+    /* 2D Sub-Plots */
+    #radial-plot, #angular-plot{
+      width:100%;height:380px;
+      position:relative;
+      background:#060c24;
+      border-radius:var(--radius-sm);
+      overflow:hidden;
+    }
+    #radial-plot canvas, #angular-plot canvas{
+      width:100%!important;height:100%!important;
+      display:block;
+    }
+
+    .footer{
+      position:relative;z-index:1;
+      border-top:1px solid var(--border);
+      padding:2.5rem 2rem;
+      text-align:center;
+      color:var(--text-muted);font-size:.82rem;
+    }
+    .footer-logo{
+      font-size:1.5rem;font-weight:800;
+      background:linear-gradient(90deg,var(--accent-cyan),var(--accent-violet));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      margin-bottom:.5rem;
+    }
+
+    /* ============================================================
+       PRINT STYLES FOR REPORT DOWNLOAD
+    ============================================================ */
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      body::before, body::after, .navbar, .hero, .stats-bar, #sim2d, #sim3d, .divider, .footer, .report-toc { display: none !important; }
+      #report { display: block !important; padding: 0 !important; max-width: 100% !important; }
+      .report-section { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; page-break-inside: avoid; }
+      .report-section h2 { color: #1e1b4b !important; }
+      .report-section p { color: #333 !important; }
+      .highlight-box { border: 1px solid #ddd !important; background: #f8fafc !important; color: #111 !important; }
+      .sim-panel { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; }
+      .meta-chip { border: 1px solid #ccc !important; background: #f8fafc !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVBAR
+============================================================ -->
+<nav class="navbar" id="navbar">
+  <div class="navbar-brand">
+    <div class="navbar-logo">Ψ</div>
+    <div class="navbar-title">
+      Quantum Simulator
+      <small>Hydrogen Atom · Wave Functions</small>
+    </div>
+  </div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#hero"      onclick="navigateTo('hero', event)">Home</a></li>
+    <li><a href="#sim2d"     onclick="navigateTo('sim2d', event)">2D Simulation</a></li>
+    <li><a href="#sim3d"     onclick="navigateTo('sim3d', event)">3D Orbitals</a></li>
+    <li><a href="#equations" onclick="navigateTo('equations', event)">Equations</a></li>
+    <li><a href="#education" onclick="navigateTo('education', event)">Learn</a></li>
+    <li><a href="#report"    onclick="navigateTo('report', event)">Report</a></li>
+  </ul>
+</nav>
+
+<!-- ============================================================
+     1. HOME SECTION
+============================================================ -->
+<section class="hero" id="hero">
+  <div class="hero-orb c1"></div>
+  <div class="hero-orb c2"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span></span> Faculty of Engineering · Quantum Mechanics Project</div>
+    <h1>
+      Hydrogen Atom<br>
+      <span class="grad">Wave Function Visualization</span>
+    </h1>
+    <p class="hero-sub">
+      A scientific simulator engineered for undergraduate engineering students to explore quantum mechanical wave functions,
+      probability densities, and atomic orbitals through exact mathematical calculations and interactive 2D/3D visualizations.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-chip"><span class="icon">👤</span><div><span style="color:var(--text-muted);font-size:.72rem">Student</span><br><strong style="font-family:'Noto Kufi Arabic',sans-serif">محمد السعيد الحفناوي</strong></div></div>
+      <div class="meta-chip"><span class="icon">🎓</span><div><span style="color:var(--text-muted);font-size:.72rem">Academic ID</span><br><strong>225114279</strong></div></div>
+      <div class="meta-chip"><span class="icon">👨‍🏫</span><div><span style="color:var(--text-muted);font-size:.72rem">Course Instructor</span><br><strong>Dr. Hamdy (د. حمدي)</strong></div></div>
+      <div class="meta-chip"><span class="icon">🏛️</span><div><span style="color:var(--text-muted);font-size:.72rem">Faculty</span><br><strong>Faculty of Engineering</strong></div></div>
+    </div>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="navigateTo('sim2d', event)">
+        🔬 Launch 2D Simulator
+      </button>
+      <button class="btn btn-primary" style="background:linear-gradient(135deg,var(--accent-violet),var(--accent-indigo));" onclick="navigateTo('sim3d', event)">
+        🌐 Explore 3D Orbitals
+      </button>
+      <button class="btn btn-secondary" onclick="navigateTo('report', event)">
+        📄 Scientific Report
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     STATS BAR
+============================================================ -->
+<div style="position:relative;z-index:1;padding:0 2rem;max-width:1300px;margin:0 auto;">
+  <div class="stats-bar fade-in">
+    <div class="stat-item"><div class="stat-num">∞</div><div class="stat-label">Quantum States</div></div>
+    <div class="stat-item"><div class="stat-num">3D</div><div class="stat-label">Interactive Orbitals</div></div>
+    <div class="stat-item"><div class="stat-num">s, p, d</div><div class="stat-label">Orbital Subshells</div></div>
+    <div class="stat-item"><div class="stat-num">|ψ|²</div><div class="stat-label">Probability Density</div></div>
+    <div class="stat-item"><div class="stat-num">ℏ</div><div class="stat-label">Exact Analytical Physics</div></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     2. 2D SIMULATION SECTION
+============================================================ -->
+<section class="section" id="sim2d">
+  <div class="section-header fade-in">
+    <div class="section-label">Interactive Simulator</div>
+    <h2 class="section-title">2D Wave Function Visualization</h2>
+    <p class="section-desc">
+      Explore radial wave functions $R_{nl}(r)$, probability densities, and angular distributions $|Y_l^m(\theta,\phi)|^2$
+      for any allowed quantum state $(n, l, m)$.
+    </p>
+  </div>
+
+  <div class="sim-panel fade-in">
+    <div class="sim-header">
+      <div class="sim-title"><span class="sim-dot"></span> Hydrogen Wave Function &amp; Probability Density (2D)</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tab-radial"   onclick="switchTab('radial')">Radial Wave Function $R_{nl}(r)$</button>
+        <button class="mode-tab"        id="tab-angular"  onclick="switchTab('angular')">Planar Wave Function Slice $\psi(x,z)$</button>
+        <button class="mode-tab"        id="tab-density"  onclick="switchTab('density')">Probability Density $|\psi|^2$</button>
+      </div>
+    </div>
+    <div class="sim-controls">
+      <div class="control-group">
+        <label>Principal $n$</label>
+        <select id="ctrl-n" onchange="onPrincipalChange()">
+          <option value="1">n = 1 (K shell)</option>
+          <option value="2" selected>n = 2 (L shell)</option>
+          <option value="3">n = 3 (M shell)</option>
+          <option value="4">n = 4 (N shell)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Azimuthal $l$</label>
+        <select id="ctrl-l" onchange="onAzimuthalChange()">
+          <option value="0">l = 0 (s)</option>
+          <option value="1" selected>l = 1 (p)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Magnetic $m$</label>
+        <select id="ctrl-m" onchange="onQuantumChange()">
+          <option value="-1">m = -1</option>
+          <option value="0" selected>m = 0</option>
+          <option value="1">m = +1</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>r Range ($a_0$)</label>
+        <input type="range" id="ctrl-rmax" min="10" max="60" value="30" step="5" oninput="document.getElementById('rmax-val').textContent=this.value+' a₀';onQuantumChange()"/>
+        <span id="rmax-val" style="font-size:.75rem;color:var(--accent-cyan)">30 a₀</span>
+      </div>
+      <div class="control-group">
+        <label>Color Inversion</label>
+        <select id="ctrl-color-mode" onchange="onQuantumChange()">
+          <option value="cyan-violet">Cyan (+) / Violet (-)</option>
+          <option value="green-magenta">Emerald (+) / Magenta (-)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="align-self:flex-end;padding:.42rem 1.1rem;font-size:.8rem" onclick="onQuantumChange()">
+        ↺ Update Graphs
+      </button>
+    </div>
+    <div class="sim-body">
+      <div id="plot2d"></div>
+      <div class="orbital-info" id="orbital-info">
+        <div class="orbital-chip"><span class="label">Orbital State:</span><span class="val" id="chip-orbital">2p (m=0)</span></div>
+        <div class="orbital-chip"><span class="label">Eigen-Energy $E_n$:</span><span class="val" id="chip-energy">-3.40 eV</span></div>
+        <div class="orbital-chip"><span class="label">Mean Radius $\langle r \rangle$:</span><span class="val" id="chip-ravg">5.00 a₀</span></div>
+        <div class="orbital-chip"><span class="label">Radial Nodes:</span><span class="val" id="chip-nodes">0</span></div>
+        <div class="orbital-chip"><span class="label">Angular Nodes:</span><span class="val" id="chip-ang-nodes">1</span></div>
+        <div class="orbital-chip"><span class="label">Subshell Geometry:</span><span class="val" id="chip-type">P Subshell (Dumbbell)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Radial & Angular sub-plots -->
+  <div style="margin-top:2rem" class="fade-in">
+    <div class="grid-2">
+      <div class="sim-panel">
+        <div class="sim-header"><div class="sim-title"><span class="sim-dot"></span> Radial Probability Density $P(r) = r^2 |R_{nl}(r)|^2$</div></div>
+        <div class="sim-body" style="padding:1rem">
+          <div id="radial-plot"></div>
+        </div>
+      </div>
+      <div class="sim-panel">
+        <div class="sim-header"><div class="sim-title"><span class="sim-dot"></span> Polar Angular Distribution $|Y_l^m(\theta,0)|^2$</div></div>
+        <div class="sim-body" style="padding:1rem">
+          <div id="angular-plot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     3. 3D ORBITALS SECTION
+============================================================ -->
+<section class="section" id="sim3d">
+  <div class="section-header fade-in">
+    <div class="section-label">Interactive 3D Renderer</div>
+    <h2 class="section-title">Atomic Orbital 3D Visualization</h2>
+    <p class="section-desc">
+      Explore the real three-dimensional geometry of hydrogen atomic orbitals ($s$, $p$, $d$).
+      Rotate, zoom, and adjust the isosurface to visualize electron probability density clouds and wave function phases.
+    </p>
+  </div>
+
+  <div class="sim-panel fade-in">
+    <div class="sim-header">
+      <div class="sim-title"><span class="sim-dot"></span> 3D Hydrogen Orbitals — Real-Time Spatial Explorer</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="mode-tab" id="orb-1s" onclick="set3DOrbital(1,0,0)">1s</button>
+        <button class="mode-tab" id="orb-2s" onclick="set3DOrbital(2,0,0)">2s</button>
+        <button class="mode-tab active" id="orb-2p0" onclick="set3DOrbital(2,1,0)">2p₀</button>
+        <button class="mode-tab" id="orb-3s" onclick="set3DOrbital(3,0,0)">3s</button>
+        <button class="mode-tab" id="orb-3p" onclick="set3DOrbital(3,1,0)">3p₀</button>
+        <button class="mode-tab" id="orb-3d0" onclick="set3DOrbital(3,2,0)">3d₀</button>
+        <button class="mode-tab" id="orb-3d2" onclick="set3DOrbital(3,2,2)">3d±2</button>
+      </div>
+    </div>
+    <div class="sim-controls">
+      <div class="control-group">
+        <label>Iso-Density Level</label>
+        <input type="range" id="ctrl-iso" min="1" max="20" value="6" step="1" oninput="document.getElementById('iso-val').textContent=this.value+'/20';update3DIso()"/>
+        <span id="iso-val" style="font-size:.75rem;color:var(--accent-cyan)">6/20</span>
+      </div>
+      <div class="control-group">
+        <label>Phase Color Scheme</label>
+        <select id="ctrl-color3d" onchange="update3DColor()">
+          <option value="cyan-violet">Cyan (+) / Violet (-)</option>
+          <option value="green-pink">Emerald (+) / Magenta (-)</option>
+          <option value="amber-indigo">Amber (+) / Indigo (-)</option>
+          <option value="fire">Thermal Plasma</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Cloud Opacity</label>
+        <input type="range" id="ctrl-opacity3d" min="15" max="100" value="80" step="5" oninput="document.getElementById('opacity-val').textContent=this.value+'%';update3DOpacity()"/>
+        <span id="opacity-val" style="font-size:.75rem;color:var(--accent-cyan)">80%</span>
+      </div>
+      <div class="control-group">
+        <label>Coordinate Axes</label>
+        <select id="ctrl-axes" onchange="toggle3DAxes()">
+          <option value="1" selected>Show (X, Y, Z)</option>
+          <option value="0">Hide Axes</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="align-self:flex-end;padding:.42rem 1.1rem;font-size:.8rem" onclick="reset3DCamera()">
+        ⌖ Reset Camera
+      </button>
+    </div>
+    <div class="sim-body" style="padding:0 1.5rem 1.5rem">
+      <div id="three-canvas-container"></div>
+      <div class="orbital-info" style="margin-top:1.25rem" id="orbital-info-3d">
+        <div class="orbital-chip"><span class="label">Quantum State:</span><span class="val" id="chip3-state">2p₀ (n=2, l=1, m=0)</span></div>
+        <div class="orbital-chip"><span class="label">Eigen-Energy:</span><span class="val" id="chip3-energy">-3.40 eV</span></div>
+        <div class="orbital-chip"><span class="label">Degeneracy ($n^2$):</span><span class="val" id="chip3-deg">4</span></div>
+        <div class="orbital-chip"><span class="label">Controls:</span><span class="val">🖱 Click &amp; Drag to Rotate | Scroll to Zoom</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     4. MATHEMATICAL EQUATIONS SECTION
+============================================================ -->
+<section class="section" id="equations">
+  <div class="section-header fade-in">
+    <div class="section-label">Mathematical Foundations</div>
+    <h2 class="section-title">Core Equations of Quantum Mechanics</h2>
+    <p class="section-desc">
+      Every visual representation in this project is derived from exact analytical solutions of the Schrödinger equation.
+      Below are the primary equations explained in clear engineering language.
+    </p>
+  </div>
+
+  <div class="fade-in">
+    <!-- Equation 1 -->
+    <div class="eq-card">
+      <h3>① Time-Independent Schrödinger Equation</h3>
+      <div class="eq-math">
+        \[ \hat{H}\psi = E\psi \quad \Longrightarrow \quad \left( -\frac{\hbar^2}{2\mu}\nabla^2 - \frac{e^2}{4\pi\varepsilon_0 r} \right) \psi(r,\theta,\phi) = E\psi(r,\theta,\phi) \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> This is the fundamental eigenvalue equation for stationary bound states of the hydrogen atom.
+        $\hat{H}$ is the Hamiltonian operator representing total energy (kinetic energy $-\frac{\hbar^2}{2\mu}\nabla^2$ plus attractive Coulomb potential energy $-\frac{e^2}{4\pi\varepsilon_0 r}$),
+        $\mu \approx m_e$ is the electron reduced mass, and $E$ is the quantized energy eigenvalue.
+      </p>
+    </div>
+
+    <!-- Equation 2 -->
+    <div class="eq-card violet">
+      <h3>② Complete Hydrogen Atom Wave Function $\psi_{nlm}$</h3>
+      <div class="eq-math">
+        \[ \psi_{nlm}(r,\theta,\phi) = R_{nl}(r) \, Y_l^m(\theta,\phi) \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> Because the Coulomb potential is spherically symmetric, the wave function separates into a radial part $R_{nl}(r)$ that governs distance from the nucleus, and an angular part $Y_l^m(\theta,\phi)$ known as spherical harmonics that dictates the spatial 3D shape and orientation.
+      </p>
+    </div>
+
+    <!-- Equation 3 -->
+    <div class="eq-card indigo">
+      <h3>③ Radial Wave Function $R_{nl}(r)$</h3>
+      <div class="eq-math">
+        \[ R_{nl}(r) = \sqrt{\left(\frac{2}{n a_0}\right)^3 \frac{(n-l-1)!}{2n [(n+l)!]^3}} \, e^{-r / (n a_0)} \, \left(\frac{2r}{n a_0}\right)^l \, L_{n-l-1}^{2l+1}\left(\frac{2r}{n a_0}\right) \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> This function gives the radial amplitude of the electron at distance $r$.
+        $a_0 \approx 0.529\text{ \AA}$ is the Bohr radius. The associated Laguerre polynomials $L_{n-l-1}^{2l+1}$ produce the $(n - l - 1)$ radial nodes (spherical shells where the probability of finding the electron is exactly zero).
+      </p>
+    </div>
+
+    <!-- Equation 4 -->
+    <div class="eq-card green">
+      <h3>④ Spherical Harmonics $Y_l^m(\theta, \phi)$</h3>
+      <div class="eq-math">
+        \[ Y_l^m(\theta,\phi) = (-1)^m \sqrt{\frac{2l+1}{4\pi}\frac{(l-|m|)!}{(l+|m|)!}} \, P_l^{|m|}(\cos\theta) \, e^{im\phi} \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> The spherical harmonics are the angular eigenfunctions of orbital angular momentum.
+        The azimuthal quantum number $l$ determines the orbital shape ($s$ = sphere, $p$ = two dumbbell lobes, $d$ = four lobes or donut ring), and $m$ specifies its orientation along the $z$-axis.
+      </p>
+    </div>
+
+    <!-- Equation 5 -->
+    <div class="eq-card amber">
+      <h3>⑤ Probability Density &amp; Radial Distribution Function</h3>
+      <div class="eq-math">
+        \[ P(r,\theta,\phi) = |\psi_{nlm}(r,\theta,\phi)|^2 = |R_{nl}(r)|^2 \, |Y_l^m(\theta,\phi)|^2 \]
+      </div>
+      <div class="eq-math" style="margin-top:.5rem">
+        \[ P(r) = r^2 |R_{nl}(r)|^2, \quad \int_0^\infty r^2 |R_{nl}(r)|^2 \, dr = 1 \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> Max Born's probability interpretation states that $|\psi|^2 dV$ is the probability of finding the electron in an infinitesimal volume element $dV$.
+        The radial distribution $P(r) = r^2 |R|^2$ multiplies by $r^2$ because a spherical shell of radius $r$ has an area of $4\pi r^2$.
+      </p>
+    </div>
+
+    <!-- Equation 6 -->
+    <div class="eq-card">
+      <h3>⑥ Quantized Energy Levels</h3>
+      <div class="eq-math">
+        \[ E_n = -\frac{13.606\text{ eV}}{n^2}, \quad n = 1, 2, 3, \dots \]
+      </div>
+      <p class="eq-explain">
+        <strong>Explanation:</strong> Bound state energy levels depend exclusively on the principal quantum number $n$.
+        The ground state ($n=1$) has energy $-13.6\text{ eV}$. The negative sign indicates a bound electron; as $n \to \infty$, $E \to 0$ (ionization limit).
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     5. LEARN / EDUCATIONAL SECTION
+============================================================ -->
+<section class="section" id="education">
+  <div class="section-header fade-in">
+    <div class="section-label">Educational Concepts</div>
+    <h2 class="section-title">Understanding Wave Functions &amp; Atomic Orbitals</h2>
+    <p class="section-desc">
+      A structured engineering guide to quantum states, probability clouds, and the physical significance of quantum numbers.
+    </p>
+  </div>
+
+  <div class="grid-2 fade-in" style="margin-bottom:2rem">
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(0,229,255,0.1)">🌊</div>
+      <h3>What is a Wave Function?</h3>
+      <p>
+        In classical physics, a particle has a definite position and trajectory. In quantum mechanics, an electron is described by a complex probability amplitude $\psi(\mathbf{r}, t)$.
+      </p>
+      <ul>
+        <li>$\psi$ has both magnitude and phase (+ or -)</li>
+        <li>It satisfies quantum superposition: states can constructively or destructively interfere</li>
+        <li>The wave function itself is not directly measurable, but its square modulus $|\psi|^2$ is</li>
+        <li>It must be normalized: total probability of finding the electron across all space is 100%</li>
+      </ul>
+    </div>
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(168,85,247,0.1)">📊</div>
+      <h3>What is Probability Density?</h3>
+      <p>
+        Probability density $|\psi|^2 = \psi^* \psi$ is a real, non-negative quantity representing the likelihood per unit volume of locating the electron at position $(r,\theta,\phi)$.
+      </p>
+      <ul>
+        <li>High $|\psi|^2$ values correspond to dense regions of the electron cloud</li>
+        <li>Nodal surfaces are regions where $|\psi|^2 = 0$, meaning the electron is never found there</li>
+        <li>Radial density $P(r) = r^2 |R|^2$ indicates which radial distance from the nucleus is most probable</li>
+        <li>For the 1s state, the peak of $P(r)$ occurs at exactly $r = 1.0\,a_0$ (the Bohr radius)</li>
+      </ul>
+    </div>
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(99,102,241,0.1)">🔢</div>
+      <h3>What are Quantum Numbers?</h3>
+      <p>
+        Quantum numbers are integers that naturally emerge from the boundary conditions required to make the wave function physically continuous and finite:
+      </p>
+      <ul>
+        <li><strong>Principal Quantum Number ($n = 1, 2, 3\dots$):</strong> Specifies total energy level and orbital shell size</li>
+        <li><strong>Azimuthal Quantum Number ($l = 0, \dots, n-1$):</strong> Quantizes orbital angular momentum and dictates subshell shape ($s, p, d, f$)</li>
+        <li><strong>Magnetic Quantum Number ($m = -l, \dots, +l$):</strong> Quantizes the spatial orientation of the orbital along the $z$-axis</li>
+      </ul>
+    </div>
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(16,185,129,0.1)">🔵</div>
+      <h3>Why Do Atomic Orbitals Have Different Shapes?</h3>
+      <p>
+        The centrifugal repulsion barrier $\frac{\hbar^2 l(l+1)}{2\mu r^2}$ pushes electrons with non-zero angular momentum away from the nucleus, while angular harmonics carve out lobes:
+      </p>
+      <ul>
+        <li><strong>$l = 0$ ($s$ orbital):</strong> Zero angular momentum, completely spherical symmetry</li>
+        <li><strong>$l = 1$ ($p$ orbital):</strong> 1 angular nodal plane, forming two opposing lobes along an axis</li>
+        <li><strong>$l = 2$ ($d$ orbital):</strong> 2 angular nodal surfaces, forming four-lobed cloverleafs or a toroid ring</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card fade-in" style="margin-bottom:2rem;padding:0;overflow:hidden">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)">
+      <h3 style="font-size:1rem;font-weight:600;color:var(--accent-cyan)">Standard Hydrogen Quantum States &amp; Physical Properties</h3>
+    </div>
+    <div style="overflow-x:auto;padding:0">
+      <table class="qn-table">
+        <thead>
+          <tr>
+            <th>n</th><th>l</th><th>m Values</th><th>Orbital</th><th>Subshell Geometry</th><th>Radial Nodes ($n-l-1$)</th><th>Angular Nodes ($l$)</th><th>Energy ($E_n$)</th><th>Degeneracy ($n^2$)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>0</td><td>0</td><td class="mono">1s</td><td>Spherical</td><td>0</td><td>0</td><td>-13.60 eV</td><td>1</td></tr>
+          <tr><td>2</td><td>0</td><td>0</td><td class="mono">2s</td><td>Spherical shell with radial node</td><td>1</td><td>0</td><td>-3.40 eV</td><td rowspan="2">4</td></tr>
+          <tr><td>2</td><td>1</td><td>-1, 0, +1</td><td class="mono">2p</td><td>Dumbbell lobes ($p_x, p_y, p_z$)</td><td>0</td><td>1</td><td>-3.40 eV</td></tr>
+          <tr><td>3</td><td>0</td><td>0</td><td class="mono">3s</td><td>Concentric spherical shells</td><td>2</td><td>0</td><td>-1.51 eV</td><td rowspan="3">9</td></tr>
+          <tr><td>3</td><td>1</td><td>-1, 0, +1</td><td class="mono">3p</td><td>Dumbbell with inner radial node</td><td>1</td><td>1</td><td>-1.51 eV</td></tr>
+          <tr><td>3</td><td>2</td><td>-2... +2</td><td class="mono">3d</td><td>Cloverleaf &amp; Toroid ($d_{z^2}, d_{xy}\dots$)</td><td>0</td><td>2</td><td>-1.51 eV</td></tr>
+          <tr><td>4</td><td>0...3</td><td>$-l \dots +l$</td><td class="mono">4s, 4p, 4d, 4f</td><td>Multi-nodal higher subshells</td><td>$3 - l$</td><td>$l$</td><td>-0.85 eV</td><td>16</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2D vs 3D -->
+  <div class="grid-2 fade-in">
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(0,229,255,0.1)">📈</div>
+      <h3>2D Representations: Exact Mathematical Slices</h3>
+      <p>
+        Two-dimensional plots give exact numerical amplitudes. By graphing along a single coordinate or cutting planar cross-sections:
+      </p>
+      <ul>
+        <li>Radial line plots display exact zero-crossings (nodes) where $\psi = 0$</li>
+        <li>Positive (cyan) and negative (violet) phases are clearly differentiated</li>
+        <li>Radial distribution $P(r) = r^2|R|^2$ highlights the most probable detection radius</li>
+      </ul>
+    </div>
+    <div class="edu-card">
+      <div class="edu-card-icon" style="background:rgba(99,102,241,0.1)">🌐</div>
+      <h3>3D Representations: Spatial Volumetric Intuition</h3>
+      <p>
+        Three-dimensional visualizations display the volumetric isosurface $|\psi(\mathbf{r})|^2 = C$, which contains the probability boundary:
+      </p>
+      <ul>
+        <li>Encloses ~90% of total electron cloud probability</li>
+        <li>Illustrates real chemical bonding directions along $x, y, z$ axes</li>
+        <li>Interactive rotation in 3D reveals internal concentric shells and nodal planes</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     6. SCIENTIFIC REPORT SECTION
+============================================================ -->
+<section class="section" id="report">
+  <div class="section-header fade-in">
+    <div class="section-label">Academic University Report</div>
+    <h2 class="section-title">Project Scientific Report</h2>
+    <p class="section-desc">
+      A comprehensive academic engineering report documenting the theoretical background, mathematical formulation,
+      simulation methodology, and physical analysis of the hydrogen atom wave functions.
+    </p>
+  </div>
+
+  <!-- Report Cover -->
+  <div class="sim-panel fade-in" style="margin-bottom:2rem;text-align:center;padding:2.5rem 2rem">
+    <div style="font-size:3rem;margin-bottom:.75rem">⚛️</div>
+    <h1 style="font-size:1.75rem;font-weight:800;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:.5rem">
+      Hydrogen Atom Wave Function Visualization
+    </h1>
+    <p style="color:var(--text-secondary);font-size:.95rem;margin-bottom:1.5rem">
+      Interactive Quantum Mechanical Simulation Project — Faculty of Engineering
+    </p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;text-align:left;max-width:750px;margin:0 auto 1.5rem">
+      <div class="meta-chip"><span class="icon">👤</span><div><span style="color:var(--text-muted);font-size:.7rem">Student</span><br><strong style="font-family:'Noto Kufi Arabic',sans-serif">محمد السعيد الحفناوي</strong></div></div>
+      <div class="meta-chip"><span class="icon">🎓</span><div><span style="color:var(--text-muted);font-size:.7rem">Academic ID</span><br><strong>225114279</strong></div></div>
+      <div class="meta-chip"><span class="icon">👨‍🏫</span><div><span style="color:var(--text-muted);font-size:.7rem">Course Instructor</span><br><strong>Dr. Hamdy (د. حمدي)</strong></div></div>
+      <div class="meta-chip"><span class="icon">📅</span><div><span style="color:var(--text-muted);font-size:.7rem">Academic Date</span><br><strong id="report-date">November 2026</strong></div></div>
+    </div>
+    <div>
+      <button class="btn btn-primary" onclick="window.print()">
+        📥 Download / Print Scientific Report (PDF)
+      </button>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="report-toc fade-in">
+    <h3>📋 Report Table of Contents</h3>
+    <ol>
+      <li><a href="#rep-intro" onclick="navigateTo('rep-intro', event)">1. Introduction &amp; Project Objectives</a></li>
+      <li><a href="#rep-theory" onclick="navigateTo('rep-theory', event)">2. Theoretical Background of Hydrogenic Systems</a></li>
+      <li><a href="#rep-math" onclick="navigateTo('rep-math', event)">3. Analytical Mathematical Model</a></li>
+      <li><a href="#rep-method" onclick="navigateTo('rep-method', event)">4. Simulation &amp; Numerical Methodology</a></li>
+      <li><a href="#rep-results" onclick="navigateTo('rep-results', event)">5. 2D and 3D Visualization Results</a></li>
+      <li><a href="#rep-discussion" onclick="navigateTo('rep-discussion', event)">6. Physical Discussion &amp; Comparative Analysis</a></li>
+      <li><a href="#rep-conclusion" onclick="navigateTo('rep-conclusion', event)">7. Conclusion &amp; Engineering Recommendations</a></li>
+    </ol>
+  </div>
+
+  <!-- 1. Intro -->
+  <div class="report-section fade-in" id="rep-intro">
+    <h2><span class="rnum">1</span> Introduction &amp; Project Objectives</h2>
+    <p>
+      Quantum mechanics represents the cornerstone of modern engineering disciplines, underpinning semiconductor physics, optoelectronics, quantum computing, and materials science. Unlike classical macroscopic mechanics, where particles have deterministic trajectories, quantum particles are governed by probability amplitudes described by wave functions.
+    </p>
+    <p>
+      The hydrogen atom occupies a singular position in atomic physics as the only realistic atomic system whose stationary Schrödinger equation can be solved in closed mathematical form. The analytical eigenfunctions $\psi_{nlm}(r,\theta,\phi)$ serve as the foundational basis for understanding all multi-electron atoms.
+    </p>
+    <p>
+      The goal of this project is to construct a scientifically rigorous, fully interactive educational simulator that computes and renders hydrogen wave functions in two and three dimensions, bridging abstract mathematical equations with intuitive physical visualizations for engineering students.
+    </p>
+    <div class="highlight-box">
+      <strong>Core Engineering Deliverables:</strong> Exact numerical implementations of associated Laguerre polynomials and spherical harmonics, real-time 2D wave function plots, interactive 3D WebGL orbital rendering, and complete academic documentation.
+    </div>
+  </div>
+
+  <!-- 2. Theory -->
+  <div class="report-section fade-in" id="rep-theory">
+    <h2><span class="rnum">2</span> Theoretical Background of Hydrogenic Systems</h2>
+    <h4>2.1 The Coulomb Central Field Problem</h4>
+    <p>
+      A hydrogen-like atom consists of a nucleus with charge $+e$ and an electron with charge $-e$ interacting through the Coulomb central force. In the center-of-mass coordinate system, the problem reduces to an equivalent single-particle problem with reduced mass $\mu = \frac{m_e m_p}{m_e + m_p} \approx m_e$ moving in a central Coulomb potential $V(r) = -\frac{e^2}{4\pi\varepsilon_0 r}$.
+    </p>
+    <h4>2.2 Separation of Variables in Spherical Coordinates</h4>
+    <p>
+      Because the Coulomb potential depends solely on the radial distance $r$, the three-dimensional stationary Schrödinger equation $\hat{H}\psi = E\psi$ separates in spherical coordinates $(r, \theta, \phi)$ via the ansatz $\psi(r,\theta,\phi) = R(r)\Theta(\theta)\Phi(\phi)$. This separates into three independent ordinary differential equations:
+    </p>
+    <ul style="color:var(--text-secondary);margin:.5rem 0 .5rem 1.5rem;display:flex;flex-direction:column;gap:.35rem;font-size:.9rem">
+      <li>The radial equation $\to$ associated Laguerre polynomials $\to R_{nl}(r)$</li>
+      <li>The polar $\theta$ equation $\to$ associated Legendre polynomials $\to P_l^{|m|}(\cos\theta)$</li>
+      <li>The azimuthal $\phi$ equation $\to$ harmonic exponentials $\to e^{im\phi}$</li>
+    </ul>
+    <h4>2.3 Boundary Conditions &amp; Energy Quantization</h4>
+    <p>
+      Physical boundary constraints require that $\psi$ be finite, continuous, single-valued, and square-integrable ($\int |\psi|^2 dV = 1$). These requirements restrict the separation constants to discrete integers, producing quantum numbers $n, l, m$, and quantizing the bound state energy levels as $E_n = -\frac{13.606\text{ eV}}{n^2}$.
+    </p>
+  </div>
+
+  <!-- 3. Math Model -->
+  <div class="report-section fade-in" id="rep-math">
+    <h2><span class="rnum">3</span> Analytical Mathematical Model</h2>
+    <h4>3.1 Normalized Radial Solutions</h4>
+    <p>
+      Defining the dimensionless variable $\rho = \frac{2r}{n a_0}$, where $a_0 = \frac{4\pi\varepsilon_0\hbar^2}{m_e e^2} \approx 0.529\text{ \AA}$ is the Bohr radius, the normalized radial wave functions take the explicit form:
+    </p>
+    <div class="highlight-box">
+      \[ R_{nl}(r) = \sqrt{\left(\frac{2}{n a_0}\right)^3 \frac{(n-l-1)!}{2n [(n+l)!]^3}} \, e^{-\rho/2} \, \rho^l \, L_{n-l-1}^{2l+1}(\rho) \]
+    </div>
+    <p>
+      The lowest normalized radial eigenfunctions implemented in the simulation are:
+    </p>
+    <div class="highlight-box violet">
+      <strong>1s ($n=1, l=0$):</strong> $R_{10}(r) = 2 a_0^{-3/2} e^{-r/a_0}$<br>
+      <strong>2s ($n=2, l=0$):</strong> $R_{20}(r) = \frac{1}{\sqrt{8}} a_0^{-3/2} \left(2 - \frac{r}{a_0}\right) e^{-r/2a_0}$<br>
+      <strong>2p ($n=2, l=1$):</strong> $R_{21}(r) = \frac{1}{\sqrt{24}} a_0^{-3/2} \left(\frac{r}{a_0}\right) e^{-r/2a_0}$<br>
+      <strong>3d ($n=3, l=2$):</strong> $R_{32}(r) = \frac{4}{81\sqrt{30}} a_0^{-3/2} \left(\frac{r}{a_0}\right)^2 e^{-r/3a_0}$
+    </div>
+    <h4>3.2 Real Spherical Harmonics</h4>
+    <p>
+      To visualize real atomic orbitals in three dimensions, linear combinations of complex spherical harmonics are formed:
+      $p_z \propto Y_1^0 = \sqrt{\frac{3}{4\pi}}\cos\theta$, while $p_x \propto \sqrt{\frac{3}{4\pi}}\sin\theta\cos\phi$, matching standard orbital shapes used in chemistry and quantum mechanics.
+    </p>
+  </div>
+
+  <!-- 4. Methodology -->
+  <div class="report-section fade-in" id="rep-method">
+    <h2><span class="rnum">4</span> Simulation &amp; Numerical Methodology</h2>
+    <h4>4.1 Numerical Stability via Recurrence Relations</h4>
+    <p>
+      Direct factorial calculations for higher quantum states cause arithmetic overflow in standard double-precision floating point. To ensure numerical stability, this simulator implements stable three-term recurrence relations for both Laguerre polynomials $L_k^\alpha(x)$ and Legendre polynomials $P_l^m(x)$.
+    </p>
+    <h4>4.2 High-Performance 2D Visualizer</h4>
+    <p>
+      The 2D visualizer computes continuous curves of $R_{nl}(r)$ and 2D cross-sections of $|\psi|^2$ across dynamic grid domains. Positive and negative phases are rendered using differentiated color maps (cyan vs violet), immediately showing the sign inversion across quantum nodes.
+    </p>
+    <h4>4.3 Three-Dimensional Spatial WebGL Pipeline</h4>
+    <p>
+      The 3D atomic orbital is evaluated across a volumetric grid of spatial coordinates. Points where probability density $|\psi_{nlm}|^2$ exceeds the interactive isosurface threshold are displayed as an interactive point cloud. A custom orbit controller enables real-time rotation, zoom, and spatial exploration across all devices.
+    </p>
+  </div>
+
+  <!-- 5. Results -->
+  <div class="report-section fade-in" id="rep-results">
+    <h2><span class="rnum">5</span> 2D and 3D Visualization Results</h2>
+    <h4>5.1 Verification of Radial Nodal Structures</h4>
+    <p>
+      The simulation results accurately confirm that the number of spherical radial nodes equals exactly $(n - l - 1)$:
+    </p>
+    <ul style="color:var(--text-secondary);margin:.5rem 0 .5rem 1.5rem;display:flex;flex-direction:column;gap:.35rem;font-size:.9rem">
+      <li><strong>1s ($n=1, l=0$):</strong> 0 radial nodes, maximum probability amplitude at the nucleus</li>
+      <li><strong>2s ($n=2, l=0$):</strong> 1 radial node at $r = 2a_0$, showing an inner core and outer spherical shell</li>
+      <li><strong>2p ($n=2, l=1$):</strong> 0 radial nodes, vanishing at $r = 0$ due to the centrifugal barrier ($r^l$ factor)</li>
+      <li><strong>3s ($n=3, l=0$):</strong> 2 radial nodes at $r \approx 1.9a_0$ and $r \approx 7.1a_0$</li>
+      <li><strong>3d ($n=3, l=2$):</strong> 0 radial nodes, smooth four-lobed geometry with zero nuclear penetration</li>
+    </ul>
+    <div class="report-figure">
+      <div style="padding:1rem;color:var(--accent-cyan);font-family:'JetBrains Mono',monospace;font-size:.9rem">
+        ⟨r⟩₁ₛ = 1.50 a₀ &nbsp;|&nbsp; ⟨r⟩₂ₛ = 6.00 a₀ &nbsp;|&nbsp; ⟨r⟩₂ₚ = 5.00 a₀ &nbsp;|&nbsp; ⟨r⟩₃ₛ = 13.50 a₀ &nbsp;|&nbsp; ⟨r⟩₃Ꮷ = 10.50 a₀
+      </div>
+      <div class="fig-caption"><span>Table 1:</span> Computed mean radius values $\langle r \rangle = \frac{a_0}{2}[3n^2 - l(l+1)]$ verified across simulation runs.</div>
+    </div>
+  </div>
+
+  <!-- 6. Discussion -->
+  <div class="report-section fade-in" id="rep-discussion">
+    <h2><span class="rnum">6</span> Physical Discussion &amp; Comparative Analysis</h2>
+    <h4>6.1 Nuclear Penetration &amp; Orbital Shielding</h4>
+    <p>
+      In multi-electron engineering materials, electron shielding modifies the effective nuclear charge. Because only $s$-orbitals ($l=0$) have non-zero probability at the nucleus ($R_{n0}(0) \ne 0$), $s$-electrons penetrate the inner electron core more effectively than $p$ or $d$ electrons. This physical phenomenon explains why the $4s$ subshell fills before $3d$ in transition metals.
+    </p>
+    <h4>6.2 Mathematical Derivation of the Bohr Radius</h4>
+    <p>
+      While the Bohr model assumed circular orbits, wave mechanics shows that the electron is distributed continuously over space. Differentiating the radial probability density $P(r) = r^2 |R_{10}(r)|^2 = \frac{4}{a_0^3} r^2 e^{-2r/a_0}$ with respect to $r$ yields:
+    </p>
+    <div class="highlight-box">
+      \[ \frac{dP(r)}{dr} = \frac{4}{a_0^3} e^{-2r/a_0} \left(2r - \frac{2r^2}{a_0}\right) = 0 \quad \Longrightarrow \quad r_{\text{peak}} = a_0 \approx 0.529\text{ \AA} \]
+    </div>
+    <p>
+      Thus, Bohr's radius $a_0$ is precisely the most probable radius at which the ground-state electron is found.
+    </p>
+  </div>
+
+  <!-- 7. Conclusion -->
+  <div class="report-section fade-in" id="rep-conclusion">
+    <h2><span class="rnum">7</span> Conclusion &amp; Engineering Recommendations</h2>
+    <p>
+      This project has engineered a complete, interactive, and mathematically exact simulator for hydrogen atom wave functions. By uniting rigorous analytical equations with responsive 2D and 3D visual rendering, the abstract mathematical formalism of quantum mechanics has been translated into an intuitive educational tool.
+    </p>
+    <p>
+      Key conclusions demonstrated:
+    </p>
+    <ul style="color:var(--text-secondary);margin:.5rem 0 1rem 1.5rem;display:flex;flex-direction:column;gap:.4rem;font-size:.9rem">
+      <li>Wave functions describe complex probability amplitudes whose square modulus yields observable spatial distributions</li>
+      <li>Quantum numbers ($n, l, m$) originate directly from boundary conditions required for physical validity</li>
+      <li>Centrifugal potentials dictate orbital geometry and explain nuclear core penetration</li>
+      <li>Analytical recurrence relations enable real-time numerical evaluation without performance lag</li>
+    </ul>
+    <div class="highlight-box violet">
+      <strong>Academic Note:</strong> Project submitted in Introduction to Quantum Mechanics, Faculty of Engineering.
+      Student: <strong>محمد السعيد الحفناوي</strong> (Academic ID: 225114279), Supervised by <strong>Dr. Hamdy (د. حمدي)</strong>.
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer class="footer">
+  <div class="footer-logo">Ψ Quantum Simulator</div>
+  <p>Hydrogen Atom Wave Function Visualization — Faculty of Engineering</p>
+  <p style="margin-top:.4rem">
+    <strong style="color:var(--text-secondary)">محمد السعيد الحفناوي</strong> &nbsp;|&nbsp; Academic ID: 225114279 &nbsp;|&nbsp;
+    Instructor: Dr. Hamdy (د. حمدي)
+  </p>
+  <p style="margin-top:.75rem;color:var(--text-muted)">
+    Engineered with HTML5 Canvas · Three.js · Plotly.js · MathJax · Analytical Quantum Mechanics
+  </p>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT — QUANTUM ENGINE & BULLETPROOF RENDERING
+============================================================ -->
+<script>
+"use strict";
+
+// ----------------------------------------------------------------
+// 1. NAVIGATION HELPER
+// ----------------------------------------------------------------
+function navigateTo(id, event) {
+  if (event) event.preventDefault();
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.history && window.history.pushState) {
+      window.history.pushState(null, null, '#' + id);
+    }
+  }
+}
+window.scrollToSection = navigateTo;
+
+// ----------------------------------------------------------------
+// 2. MATHEMATICAL CORE (Analytical Hydrogen Wave Functions)
+// ----------------------------------------------------------------
+const a0 = 1.0; // Bohr radius in atomic units
+const orbitalLetters = ['s', 'p', 'd', 'f'];
+
+function factorial(n) {
+  if (n <= 1) return 1;
+  let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+}
+
+// Associated Laguerre Polynomial L_k^alpha(x)
+function laguerreL(k, alpha, x) {
+  if (k < 0) return 0;
+  if (k === 0) return 1;
+  if (k === 1) return 1 + alpha - x;
+  let L0 = 1, L1 = 1 + alpha - x, Lk = 0;
+  for (let j = 1; j < k; j++) {
+    Lk = ((2*j + 1 + alpha - x) * L1 - (j + alpha) * L0) / (j + 1);
+    L0 = L1; L1 = Lk;
+  }
+  return Lk;
+}
+
+// Associated Legendre Function P_l^m(x)
+function legendreP(l, m, x) {
+  if (m < 0) m = -m;
+  let pmm = 1.0;
+  if (m > 0) {
+    const somx2 = Math.sqrt(Math.max(0, (1 - x) * (1 + x)));
+    let fact = 1.0;
+    for (let i = 1; i <= m; i++) {
+      pmm *= -fact * somx2;
+      fact += 2.0;
+    }
+  }
+  if (l === m) return pmm;
+  let pmmp1 = x * (2*m + 1) * pmm;
+  if (l === m + 1) return pmmp1;
+  let pll = 0;
+  for (let ll = m + 2; ll <= l; ll++) {
+    pll = ((2*ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+    pmm = pmmp1; pmmp1 = pll;
+  }
+  return pll;
+}
+
+// Radial Wave Function R_nl(r)
+function radialWaveFunction(n, l, r) {
+  if (r < 0) return 0;
+  const rho = 2 * r / (n * a0);
+  const norm = Math.sqrt(
+    Math.pow(2 / (n * a0), 3) *
+    factorial(n - l - 1) /
+    (2 * n * Math.pow(factorial(n + l), 3))
+  );
+  const laguerre = laguerreL(n - l - 1, 2*l + 1, rho);
+  return norm * Math.exp(-rho / 2) * Math.pow(rho, l) * laguerre;
+}
+
+// Real Spherical Harmonic Y_l^m(theta, phi)
+function realSphericalHarmonic(l, m, theta, phi) {
+  const cosTheta = Math.cos(theta);
+  const absm = Math.abs(m);
+  const norm = Math.sqrt(
+    (2*l + 1) / (4 * Math.PI) *
+    factorial(l - absm) / factorial(l + absm)
+  );
+  const P = legendreP(l, absm, cosTheta);
+  if (m === 0) return norm * P;
+  if (m > 0) return Math.SQRT2 * norm * P * Math.cos(m * phi);
+  return Math.SQRT2 * norm * P * Math.sin(absm * phi);
+}
+
+// Full Wave Function psi_nlm(r, theta, phi)
+function waveFunction(n, l, m, r, theta, phi) {
+  return radialWaveFunction(n, l, r) * realSphericalHarmonic(l, m, theta, phi);
+}
+
+function energyLevel(n) { return -13.606 / (n * n); }
+function orbitalName(n, l) { return `${n}${orbitalLetters[l] || '?'}`; }
+function meanRadius(n, l) { return a0 * (3*n*n - l*(l+1)) / 2; }
+function linspace(start, stop, num) {
+  const arr = [];
+  const step = (stop - start) / (num - 1);
+  for (let i = 0; i < num; i++) arr.push(start + i * step);
+  return arr;
+}
+
+// ----------------------------------------------------------------
+// 3. 2D SIMULATION ENGINE (High-Precision Native Canvas)
+// ----------------------------------------------------------------
+let currentTab = 'radial';
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['radial','angular','density'].forEach(t => {
+    const btn = document.getElementById('tab-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  renderPlot2D();
+}
+
+function onPrincipalChange() {
+  const n = parseInt(document.getElementById('ctrl-n').value) || 2;
+  const lSelect = document.getElementById('ctrl-l');
+  const currentL = parseInt(lSelect.value) || 0;
+  
+  lSelect.innerHTML = '';
+  for (let l = 0; l < n; l++) {
+    const opt = document.createElement('option');
+    opt.value = l;
+    opt.textContent = `l = ${l} (${orbitalLetters[l] || '?'})`;
+    if (l === Math.min(currentL, n - 1)) opt.selected = true;
+    lSelect.appendChild(opt);
+  }
+  onAzimuthalChange();
+}
+
+function onAzimuthalChange() {
+  const l = parseInt(document.getElementById('ctrl-l').value) || 0;
+  const mSelect = document.getElementById('ctrl-m');
+  const currentM = parseInt(mSelect.value) || 0;
+
+  mSelect.innerHTML = '';
+  for (let m = -l; m <= l; m++) {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = `m = ${m > 0 ? '+' + m : m}`;
+    if (m === currentM || (Math.abs(currentM) > l && m === 0)) opt.selected = true;
+    mSelect.appendChild(opt);
+  }
+  onQuantumChange();
+}
+
+function getQuantumNumbers() {
+  const n = parseInt(document.getElementById('ctrl-n').value) || 2;
+  let l = parseInt(document.getElementById('ctrl-l').value) || 0;
+  let m = parseInt(document.getElementById('ctrl-m').value) || 0;
+  if (l >= n) l = n - 1;
+  if (Math.abs(m) > l) m = 0;
+  return { n, l, m };
+}
+
+function updateOrbitalChips(n, l, m) {
+  const subshellNames = ['Spherical (S)', 'Dumbbell Lobes (P)', 'Cloverleaf & Donut (D)', 'Multi-lobed (F)'];
+  document.getElementById('chip-orbital').textContent = `${orbitalName(n, l)} (m=${m > 0 ? '+'+m : m})`;
+  document.getElementById('chip-energy').textContent  = energyLevel(n).toFixed(2) + ' eV';
+  document.getElementById('chip-ravg').textContent    = meanRadius(n, l).toFixed(2) + ' a₀';
+  document.getElementById('chip-nodes').textContent   = (n - l - 1).toString();
+  document.getElementById('chip-ang-nodes').textContent = l.toString();
+  document.getElementById('chip-type').textContent    = subshellNames[l] || 'General Subshell';
+}
+
+function onQuantumChange() {
+  const { n, l, m } = getQuantumNumbers();
+  updateOrbitalChips(n, l, m);
+  renderPlot2D();
+  renderRadialPlot(n, l);
+  renderAngularPlot(l, m);
+}
+
+// Main 2D Plot Renderer (Native Canvas for instant loading & 100% reliability)
+function renderPlot2D() {
+  const container = document.getElementById('plot2d');
+  if (!container) return;
+
+  const { n, l, m } = getQuantumNumbers();
+  const rmax = parseFloat(document.getElementById('ctrl-rmax').value) || 30;
+  const colorScheme = document.getElementById('ctrl-color-mode') ? document.getElementById('ctrl-color-mode').value : 'cyan-violet';
+
+  const W = container.clientWidth || 800;
+  const H = container.clientHeight || 460;
+
+  let canvas = container.querySelector('canvas');
+  if (!canvas) {
+    container.innerHTML = '';
+    canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+  }
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  if (currentTab === 'radial') {
+    drawRadialLineGraph(ctx, W, H, n, l, m, rmax, colorScheme);
+  } else if (currentTab === 'angular') {
+    drawPlanarSlice(ctx, W, H, n, l, m, rmax, false, colorScheme);
+  } else {
+    drawPlanarSlice(ctx, W, H, n, l, m, rmax, true, colorScheme);
+  }
+}
+
+// 2D Line Plot for Radial Wave Function R_nl(r)
+function drawRadialLineGraph(ctx, W, H, n, l, m, rmax, colorScheme) {
+  ctx.fillStyle = '#060c24';
+  ctx.fillRect(0, 0, W, H);
+
+  const padL = 65, padR = 30, padT = 55, padB = 50;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const N = 400;
+  const rVals = linspace(0.001, rmax, N);
+  const yVals = rVals.map(r => radialWaveFunction(n, l, r));
+
+  let maxAbs = 0;
+  for (let v of yVals) if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+  if (maxAbs === 0) maxAbs = 1;
+  maxAbs *= 1.15; // margin
+
+  const toX = r => padL + (r / rmax) * plotW;
+  const toY = val => padT + plotH / 2 - (val / maxAbs) * (plotH / 2);
+
+  // Background Grid Lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 1;
+  const xTicks = 6;
+  for (let i = 0; i <= xTicks; i++) {
+    const r = (rmax / xTicks) * i;
+    const x = toX(r);
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${r.toFixed(0)} a₀`, x, padT + plotH + 18);
+  }
+
+  // Y Axis Ticks
+  const yZero = toY(0);
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(padL, yZero);
+  ctx.lineTo(padL + plotW, yZero);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Plot Positive Area (Cyan) and Negative Area (Violet)
+  const posColor = colorScheme === 'green-magenta' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(0, 229, 255, 0.22)';
+  const negColor = colorScheme === 'green-magenta' ? 'rgba(236, 72, 153, 0.25)' : 'rgba(168, 85, 247, 0.22)';
+  const posStroke = colorScheme === 'green-magenta' ? '#10b981' : '#00e5ff';
+  const negStroke = colorScheme === 'green-magenta' ? '#ec4899' : '#a855f7';
+
+  // Fill areas
+  for (let i = 0; i < N - 1; i++) {
+    const x1 = toX(rVals[i]), y1 = toY(yVals[i]);
+    const x2 = toX(rVals[i+1]), y2 = toY(yVals[i+1]);
+    const avg = (yVals[i] + yVals[i+1]) / 2;
+
+    ctx.fillStyle = avg >= 0 ? posColor : negColor;
+    ctx.beginPath();
+    ctx.moveTo(x1, yZero);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x2, yZero);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Draw Wave Function Line
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < N - 1; i++) {
+    const x1 = toX(rVals[i]), y1 = toY(yVals[i]);
+    const x2 = toX(rVals[i+1]), y2 = toY(yVals[i+1]);
+    ctx.strokeStyle = ((yVals[i] + yVals[i+1]) / 2 >= 0) ? posStroke : negStroke;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Title and Axis Labels
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Radial Wave Function R_{${n}${l}}(r) for State ${orbitalName(n, l)} (n=${n}, l=${l}, m=${m})`, padL, 30);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillText('Amplitude R(r) (a₀⁻³/²)', padL, padT - 10);
+  ctx.textAlign = 'center';
+  ctx.fillText('Radial Distance r (Bohr radii a₀)', padL + plotW / 2, H - 12);
+
+  // Legend
+  ctx.fillStyle = posStroke;
+  ctx.fillRect(W - 200, 20, 10, 10);
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'left';
+  ctx.fillText('ψ > 0 (Positive Phase)', W - 185, 29);
+
+  ctx.fillStyle = negStroke;
+  ctx.fillRect(W - 200, 36, 10, 10);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('ψ < 0 (Negative Phase)', W - 185, 45);
+}
+
+// 2D Planar Cross-Section Slice \psi(x,z) or |\psi|^2
+function drawPlanarSlice(ctx, W, H, n, l, m, rmax, isDensity, colorScheme) {
+  ctx.fillStyle = '#060c24';
+  ctx.fillRect(0, 0, W, H);
+
+  const size = Math.min(W - 100, H - 70);
+  const cx = W / 2;
+  const cy = H / 2 + 10;
+  const half = rmax / 2;
+
+  const imgData = ctx.createImageData(size, size);
+  const data = imgData.data;
+
+  let maxVal = 0;
+  const vals = new Float32Array(size * size);
+  for (let py = 0; py < size; py++) {
+    const z = half - (py / size) * rmax;
+    for (let px = 0; px < size; px++) {
+      const x = -half + (px / size) * rmax;
+      const r = Math.sqrt(x*x + z*z);
+      const theta = Math.atan2(Math.abs(x), z);
+      const psi = waveFunction(n, l, m, r, theta, 0);
+      const val = isDensity ? psi * psi : psi;
+      vals[py * size + px] = val;
+      if (Math.abs(val) > maxVal) maxVal = Math.abs(val);
+    }
+  }
+  if (maxVal === 0) maxVal = 1;
+
+  for (let i = 0; i < vals.length; i++) {
+    const val = vals[i];
+    const idx = i * 4;
+    if (isDensity) {
+      const t = Math.min(1, Math.pow(val / maxVal, 0.45));
+      data[idx]     = Math.floor(t * 120);
+      data[idx + 1] = Math.floor(t * 229);
+      data[idx + 2] = Math.floor(t * 255);
+      data[idx + 3] = Math.floor(t * 255);
+    } else {
+      const norm = val / maxVal;
+      if (norm >= 0) {
+        const t = Math.min(1, Math.pow(norm, 0.5));
+        data[idx]     = Math.floor(4 + t * (colorScheme==='green-magenta'?16:0));
+        data[idx + 1] = Math.floor(7 + t * (colorScheme==='green-magenta'?185:229));
+        data[idx + 2] = Math.floor(26 + t * (colorScheme==='green-magenta'?129:255));
+        data[idx + 3] = Math.floor(Math.abs(t) * 240);
+      } else {
+        const t = Math.min(1, Math.pow(-norm, 0.5));
+        data[idx]     = Math.floor(4 + t * (colorScheme==='green-magenta'?236:168));
+        data[idx + 1] = Math.floor(7 + t * (colorScheme==='green-magenta'?72:85));
+        data[idx + 2] = Math.floor(26 + t * (colorScheme==='green-magenta'?153:247));
+        data[idx + 3] = Math.floor(Math.abs(t) * 240);
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, cx - size / 2, cy - size / 2);
+
+  // Overlay Axes
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - size / 2, cy); ctx.lineTo(cx + size / 2, cy);
+  ctx.moveTo(cx, cy - size / 2); ctx.lineTo(cx, cy + size / 2);
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(isDensity ? `Probability Density |ψ(x,z)|² Cross-Section (${orbitalName(n, l)}, m=${m})` : `Planar Wave Function Slice ψ(x,z) in XZ Plane (${orbitalName(n, l)}, m=${m})`, W / 2, 28);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillText('+Z', cx, cy - size / 2 - 8);
+  ctx.fillText('-Z', cx, cy + size / 2 + 16);
+  ctx.fillText('-X', cx - size / 2 - 16, cy + 4);
+  ctx.fillText('+X', cx + size / 2 + 16, cy + 4);
+}
+
+// Sub-plot 1: Radial Probability Density P(r) = r^2 |R_{nl}|^2
+function renderRadialPlot(n, l) {
+  const container = document.getElementById('radial-plot');
+  if (!container) return;
+
+  const W = container.clientWidth || 400;
+  const H = container.clientHeight || 380;
+
+  let canvas = container.querySelector('canvas');
+  if (!canvas) {
+    container.innerHTML = '';
+    canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+  }
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#060c24';
+  ctx.fillRect(0, 0, W, H);
+
+  const padL = 50, padR = 25, padT = 45, padB = 45;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const rmax = Math.max(20, n * n * 9);
+  const N = 350;
+  const rVals = linspace(0.001, rmax, N);
+  const pVals = rVals.map(r => {
+    const R = radialWaveFunction(n, l, r);
+    return r * r * R * R;
+  });
+
+  const maxP = Math.max(...pVals) * 1.15 || 1;
+  const maxIdx = pVals.indexOf(Math.max(...pVals));
+  const peakR = rVals[maxIdx];
+
+  const toX = r => padL + (r / rmax) * plotW;
+  const toY = p => padT + plotH - (p / maxP) * plotH;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const r = (rmax / 4) * i;
+    const x = toX(r);
+    ctx.beginPath();
+    ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${r.toFixed(0)} a₀`, x, padT + plotH + 16);
+  }
+
+  // Fill curve
+  ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(0));
+  for (let i = 0; i < N; i++) ctx.lineTo(toX(rVals[i]), toY(pVals[i]));
+  ctx.lineTo(toX(rmax), toY(0));
+  ctx.closePath();
+  ctx.fill();
+
+  // Line
+  ctx.strokeStyle = '#00e5ff';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const x = toX(rVals[i]), y = toY(pVals[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Peak marker
+  const px = toX(peakR), py = toY(pVals[maxIdx]);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(px, py, 5, 0, 2*Math.PI);
+  ctx.fill();
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = '600 11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Peak at r = ${peakR.toFixed(1)} a₀`, px, py - 10);
+
+  // Title
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 12px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Radial Probability Density P(r) = r²|R_{${n}${l}}|²`, padL, 25);
+}
+
+// Sub-plot 2: Polar Angular Distribution |Y_l^m|^2
+function renderAngularPlot(l, m) {
+  const container = document.getElementById('angular-plot');
+  if (!container) return;
+
+  const W = container.clientWidth || 400;
+  const H = container.clientHeight || 380;
+
+  let canvas = container.querySelector('canvas');
+  if (!canvas) {
+    container.innerHTML = '';
+    canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+  }
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#060c24';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2;
+  const cy = H / 2 + 10;
+  const maxR = Math.min(W, H) * 0.38;
+
+  const N = 360;
+  const thetas = linspace(0, 2 * Math.PI, N);
+  const rVals = thetas.map(t => {
+    const Y = realSphericalHarmonic(l, m, t, 0);
+    return Y * Y;
+  });
+
+  const maxY = Math.max(...rVals) || 1;
+
+  // Polar concentric circles
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  [0.33, 0.66, 1.0].forEach(frac => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * frac, 0, 2*Math.PI);
+    ctx.stroke();
+  });
+
+  // Cross axes
+  ctx.beginPath();
+  ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+  ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+  ctx.stroke();
+
+  // Angular curve
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const rad = (rVals[i] / maxY) * maxR;
+    const x = cx + rad * Math.sin(thetas[i]);
+    const y = cy - rad * Math.cos(thetas[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(168, 85, 247, 0.22)';
+  ctx.fill();
+  ctx.strokeStyle = '#a855f7';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Title
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 12px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Polar Angular Distribution |Y_{${l}}^{${m}}(θ,0)|²`, W / 2, 25);
+}
+
+// ----------------------------------------------------------------
+// 4. 3D ORBITAL SIMULATOR (Three.js WebGL + Native Canvas Fallback)
+// ----------------------------------------------------------------
+let threeRenderer, threeScene, threeCamera, threeControls;
+let currentMesh = null, axisLines = null;
+let current3D = { n: 2, l: 1, m: 0 };
+const threeCache = {};
+
+const colorSchemes = {
+  'cyan-violet':  { pos: [0.0, 0.9, 1.0],   neg: [0.66, 0.33, 0.97] },
+  'green-pink':   { pos: [0.06, 0.73, 0.5], neg: [0.92, 0.28, 0.60] },
+  'amber-indigo': { pos: [0.95, 0.62, 0.07],neg: [0.39, 0.40, 0.95] },
+  'fire':         { pos: [1.0, 0.30, 0.0],  neg: [1.0, 0.85, 0.10] }
+};
+
+// Standalone fallback Orbit Controller
+class FallbackOrbitControls {
+  constructor(camera, domElement) {
+    this.camera = camera;
+    this.domElement = domElement;
+    this.target = new THREE.Vector3(0, 0, 0);
+    this.radius = 45; this.targetRadius = 45;
+    this.theta = Math.PI / 4; this.targetTheta = this.theta;
+    this.phi = Math.PI / 3; this.targetPhi = this.phi;
+    this.isDragging = false;
+    this.prev = { x: 0, y: 0 };
+
+    domElement.addEventListener('mousedown', e => {
+      this.isDragging = true;
+      this.prev = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mousemove', e => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.prev.x;
+      const dy = e.clientY - this.prev.y;
+      this.prev = { x: e.clientX, y: e.clientY };
+      this.targetTheta -= dx * 0.008;
+      this.targetPhi = Math.max(0.01, Math.min(Math.PI - 0.01, this.targetPhi - dy * 0.008));
+    });
+    window.addEventListener('mouseup', () => { this.isDragging = false; });
+    domElement.addEventListener('wheel', e => {
+      e.preventDefault();
+      this.targetRadius = Math.max(8, Math.min(200, this.targetRadius * (e.deltaY > 0 ? 1.1 : 0.9)));
+    }, { passive: false });
+  }
+  reset() {
+    this.targetRadius = 45; this.targetTheta = Math.PI / 4; this.targetPhi = Math.PI / 3;
+  }
+  update() {
+    this.radius += (this.targetRadius - this.radius) * 0.08;
+    this.theta  += (this.targetTheta - this.theta) * 0.08;
+    this.phi    += (this.targetPhi - this.phi) * 0.08;
+    this.camera.position.x = this.radius * Math.sin(this.phi) * Math.sin(this.theta);
+    this.camera.position.y = this.radius * Math.cos(this.phi);
+    this.camera.position.z = this.radius * Math.sin(this.phi) * Math.cos(this.theta);
+    this.camera.lookAt(this.target);
+  }
+}
+
+function initThree() {
+  if (typeof THREE === 'undefined') {
+    render3DFallbackCanvas();
+    return;
+  }
+  const container = document.getElementById('three-canvas-container');
+  if (!container) return;
+
+  const W = container.clientWidth || 800;
+  const H = container.clientHeight || 460;
+
+  threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  threeRenderer.setSize(W, H);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  threeRenderer.setClearColor(0x060c24, 1);
+  container.innerHTML = '';
+  container.appendChild(threeRenderer.domElement);
+
+  threeScene = new THREE.Scene();
+  threeCamera = new THREE.PerspectiveCamera(45, W / H, 0.1, 1000);
+  threeCamera.position.set(25, 20, 30);
+
+  if (typeof THREE.OrbitControls === 'function') {
+    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+    threeControls.enableDamping = true;
+    threeControls.dampingFactor = 0.07;
+  } else {
+    threeControls = new FallbackOrbitControls(threeCamera, threeRenderer.domElement);
+  }
+
+  threeScene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const light = new THREE.DirectionalLight(0x00e5ff, 0.8);
+  light.position.set(2, 3, 4);
+  threeScene.add(light);
+
+  addAxes();
+  render3DOrbital(current3D.n, current3D.l, current3D.m);
+  renderAnimate();
+}
+
+function addAxes() {
+  if (axisLines) threeScene.remove(axisLines);
+  const L = 22;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array([
+    -L,0,0, L,0,0,  0,-L,0, 0,L,0,  0,0,-L, 0,0,L
+  ]);
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.LineBasicMaterial({ color: 0x334155, linewidth: 1 });
+  axisLines = new THREE.LineSegments(geo, mat);
+  threeScene.add(axisLines);
+}
+
+function toggle3DAxes() {
+  if (!axisLines) return;
+  axisLines.visible = document.getElementById('ctrl-axes').value === '1';
+}
+
+function reset3DCamera() {
+  if (threeCamera && threeControls) {
+    threeCamera.position.set(25, 20, 30);
+    if (typeof threeControls.reset === 'function') threeControls.reset();
+  }
+}
+
+function build3DOrbitalData(n, l, m) {
+  const key = `${n},${l},${m}`;
+  if (threeCache[key]) return threeCache[key];
+
+  const GRID = 46;
+  const half = Math.max(12, n * n * 2.8);
+  const step = 2 * half / (GRID - 1);
+
+  const positions = [];
+  const values    = [];
+  let maxRho = 0;
+
+  for (let ix = 0; ix < GRID; ix++) {
+    const x = -half + ix * step;
+    for (let iy = 0; iy < GRID; iy++) {
+      const y = -half + iy * step;
+      for (let iz = 0; iz < GRID; iz++) {
+        const z = -half + iz * step;
+        const r = Math.sqrt(x*x + y*y + z*z);
+        if (r < 0.001) continue;
+        const theta = Math.acos(Math.max(-1, Math.min(1, z/r)));
+        const phi   = Math.atan2(y, x);
+        const psi   = waveFunction(n, l, m, r, theta, phi);
+        const rho   = psi * psi;
+        if (rho > maxRho) maxRho = rho;
+        positions.push(x, y, z);
+        values.push(psi);
+      }
+    }
+  }
+
+  threeCache[key] = { positions, values, maxRho };
+  return threeCache[key];
+}
+
+function render3DOrbital(n, l, m) {
+  if (!threeScene) {
+    render3DFallbackCanvas();
+    return;
+  }
+  try {
+    if (currentMesh) { threeScene.remove(currentMesh); currentMesh = null; }
+
+    const data = build3DOrbitalData(n, l, m);
+    const isoFrac = (parseFloat(document.getElementById('ctrl-iso').value) || 6) / 20;
+    const threshold = data.maxRho * isoFrac * isoFrac * 0.35;
+    const opacity = (parseFloat(document.getElementById('ctrl-opacity3d').value) || 80) / 100;
+    const scheme = document.getElementById('ctrl-color3d').value || 'cyan-violet';
+    const colors = colorSchemes[scheme] || colorSchemes['cyan-violet'];
+
+    const pts = [], cols = [];
+    const total = data.positions.length / 3;
+
+    for (let i = 0; i < total; i++) {
+      const psi = data.values[i];
+      const rho = psi * psi;
+      if (rho < threshold) continue;
+
+      pts.push(data.positions[3*i], data.positions[3*i+1], data.positions[3*i+2]);
+      const c = psi >= 0 ? colors.pos : colors.neg;
+      const brightness = Math.pow(rho / data.maxRho, 0.28);
+      cols.push(c[0]*brightness, c[1]*brightness, c[2]*brightness);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    geo.setAttribute('color',    new THREE.BufferAttribute(new Float32Array(cols), 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.85, vertexColors: true, transparent: true,
+      opacity: opacity, sizeAttenuation: true
+    });
+    currentMesh = new THREE.Points(geo, mat);
+    threeScene.add(currentMesh);
+
+    document.getElementById('chip3-state').textContent  = `${orbitalName(n, l)} (n=${n}, l=${l}, m=${m})`;
+    document.getElementById('chip3-energy').textContent = energyLevel(n).toFixed(2) + ' eV';
+    document.getElementById('chip3-deg').textContent    = `${n*n}`;
+  } catch(err) {
+    console.error('3D rendering error:', err);
+    render3DFallbackCanvas();
+  }
+}
+
+function set3DOrbital(n, l, m) {
+  current3D = { n, l, m };
+  document.querySelectorAll('[id^="orb-"]').forEach(b => b.classList.remove('active'));
+  const btnId = `orb-${n}${orbitalLetters[l] || 's'}${m !== 0 ? Math.abs(m) : (l > 0 ? '0' : '')}`;
+  const btn = document.getElementById(btnId);
+  if (btn) btn.classList.add('active');
+  render3DOrbital(n, l, m);
+}
+
+function update3DIso()     { render3DOrbital(current3D.n, current3D.l, current3D.m); }
+function update3DColor()   { render3DOrbital(current3D.n, current3D.l, current3D.m); }
+function update3DOpacity() {
+  if (currentMesh) currentMesh.material.opacity = (parseFloat(document.getElementById('ctrl-opacity3d').value) || 80) / 100;
+}
+
+function renderAnimate() {
+  requestAnimationFrame(renderAnimate);
+  if (threeControls && typeof threeControls.update === 'function') threeControls.update();
+  if (threeRenderer && threeScene && threeCamera) threeRenderer.render(threeScene, threeCamera);
+}
+
+// Native Canvas 3D Fallback if Three.js is unavailable
+function render3DFallbackCanvas() {
+  const container = document.getElementById('three-canvas-container');
+  if (!container) return;
+
+  const W = container.clientWidth || 800;
+  const H = container.clientHeight || 460;
+
+  let canvas = container.querySelector('canvas');
+  if (!canvas) {
+    container.innerHTML = '';
+    canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+  }
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#060c24';
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw projected 3D orbital particle cloud on 2D canvas
+  const cx = W / 2, cy = H / 2;
+  const { n, l, m } = current3D;
+  const data = build3DOrbitalData(n, l, m);
+  const isoFrac = (parseFloat(document.getElementById('ctrl-iso').value) || 6) / 20;
+  const threshold = data.maxRho * isoFrac * isoFrac * 0.35;
+
+  const total = data.positions.length / 3;
+  for (let i = 0; i < total; i += 2) {
+    const psi = data.values[i];
+    if (psi * psi < threshold) continue;
+    const x = data.positions[3*i];
+    const y = data.positions[3*i+1];
+    const z = data.positions[3*i+2];
+
+    // Simple isometric projection
+    const px = cx + (x - z) * 6;
+    const py = cy + (x + z) * 3 - y * 6;
+
+    ctx.fillStyle = psi >= 0 ? 'rgba(0, 229, 255, 0.7)' : 'rgba(168, 85, 247, 0.7)';
+    ctx.fillRect(px, py, 1.8, 1.8);
+  }
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 12px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`3D Atomic Orbital ${orbitalName(n, l)} (n=${n}, l=${l}, m=${m})`, W / 2, 25);
+}
+
+// ----------------------------------------------------------------
+// 5. APPLICATION INITIALIZATION
+// ----------------------------------------------------------------
+document.addEventListener('DOMContentLoaded', () => {
+  // Report Date
+  const reportDateEl = document.getElementById('report-date');
+  if (reportDateEl) {
+    reportDateEl.textContent = new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  // Populate Quantum Selector and Render 2D Plots
+  onPrincipalChange();
+
+  // Initialize 3D Orbital Simulator
+  let attempts = 0;
+  function startThree() {
+    if (typeof THREE !== 'undefined') {
+      initThree();
+    } else if (attempts++ < 15) {
+      setTimeout(startThree, 200);
+    } else {
+      render3DFallbackCanvas();
+    }
+  }
+  startThree();
+
+  // Window Resize
+  window.addEventListener('resize', () => {
+    renderPlot2D();
+    const { n, l, m } = getQuantumNumbers();
+    renderRadialPlot(n, l);
+    renderAngularPlot(l, m);
+
+    if (threeRenderer && threeCamera) {
+      const c = document.getElementById('three-canvas-container');
+      if (!c) return;
+      const W = c.clientWidth || 800;
+      const H = c.clientHeight || 460;
+      threeCamera.aspect = W / H;
+      threeCamera.updateProjectionMatrix();
+      threeRenderer.setSize(W, H);
+    }
+  });
+});
+</script>
+</body>
+</html>
